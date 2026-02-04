@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Lisbon Tour">
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="Your personal 10-hour walking tour guide for Lisbon">
+    
+    <!-- App Icons -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' fill='%23667eea'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='80' fill='white'>🗺️</text></svg>">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='80'>🗺️</text></svg>">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIkxpc2JvbiBXYWxraW5nIFRvdXIiLAogICJzaG9ydF9uYW1lIjogIkxpc2JvbiBUb3VyIiwKICAic3RhcnRfdXJsIjogIi8iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNmNWY1ZjUiLAogICJ0aGVtZV9jb2xvciI6ICIjNjY3ZWVhIiwKICAiaWNvbnMiOiBbCiAgICB7CiAgICAgICJzcmMiOiAiZGF0YTppbWFnZS9zdmcreG1sLDxzdmcgeG1sbnM9J2h0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnJyB2aWV3Qm94PScwIDAgMTgwIDE4MCc+PHJlY3Qgd2lkdGg9JzE4MCcgaGVpZ2h0PScxODAnIGZpbGw9JyUyMzY2N2VlYScvPjx0ZXh0IHg9JzUwJTI1JyB5PSc1MCUyNScgZG9taW5hbnQtYmFzZWxpbmU9J21pZGRsZScgdGV4dC1hbmNob3I9J21pZGRsZScgZm9udC1zaXplPSc4MCcgZmlsbD0nd2hpdGUnPvCfk67vuI88L3RleHQ+PC9zdmc+IiwKICAgICAgInNpemVzIjogIjE4MHgxODAiLAogICAgICAidHlwZSI6ICJpbWFnZS9zdmcreG1sIgogICAgfQogIF0KfQ==">
+    
+    <title>Lisbon Walking Tour</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            overflow: hidden;
+            /* Support for iPhone notch and safe areas */
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh; /* Dynamic viewport height for mobile */
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            padding-top: calc(15px + env(safe-area-inset-top));
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 1000;
+        }
+        
+        .header h1 {
+            font-size: 20px;
+            margin-bottom: 3px;
+            font-weight: 600;
+        }
+        
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .install-prompt {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 15px;
+            margin-top: 10px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            animation: slideDown 0.3s ease;
+        }
+        
+        .install-prompt button {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .toggle-button {
+            position: fixed;
+            bottom: calc(20px + env(safe-area-inset-bottom));
+            right: 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 56px;
+            height: 56px;
+            font-size: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 1001;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .toggle-button:active {
+            transform: scale(0.95);
+        }
+        
+        .location-button {
+            position: fixed;
+            bottom: calc(90px + env(safe-area-inset-bottom));
+            right: 20px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            font-size: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            z-index: 1001;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .location-button:active {
+            transform: scale(0.95);
+        }
+        
+        .content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        #map {
+            flex: 1;
+            min-width: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .sidebar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            overflow-y: auto;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+            padding: 20px;
+            padding-bottom: calc(20px + env(safe-area-inset-bottom));
+            max-height: 70vh;
+            transform: translateY(calc(100% - 60px));
+            transition: transform 0.3s ease;
+            z-index: 999;
+            border-radius: 20px 20px 0 0;
+        }
+        
+        .sidebar.expanded {
+            transform: translateY(0);
+        }
+        
+        .sidebar-handle {
+            width: 40px;
+            height: 4px;
+            background: #ddd;
+            border-radius: 2px;
+            margin: 0 auto 15px;
+            cursor: pointer;
+        }
+        
+        .sidebar-preview {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .progress-bar {
+            background: #e9ecef;
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .tour-stop {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-height: 44px; /* iOS minimum touch target */
+            position: relative;
+        }
+        
+        .tour-stop.completed {
+            opacity: 0.6;
+            background: #e9ecef;
+        }
+        
+        .tour-stop.completed::before {
+            content: '✓';
+            position: absolute;
+            right: 15px;
+            top: 15px;
+            color: #51cf66;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .tour-stop:active {
+            background: #e9ecef;
+            transform: scale(0.98);
+        }
+        
+        .tour-stop.meal {
+            border-left-color: #ff6b6b;
+        }
+        
+        .tour-stop.bookstore {
+            border-left-color: #51cf66;
+        }
+        
+        .tour-stop.transit {
+            border-left-color: #f59e0b;
+        }
+        
+        .stop-time {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+        
+        .stop-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        
+        .stop-description {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.5;
+        }
+        
+        .stop-type {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-top: 6px;
+            font-weight: 500;
+        }
+        
+        .stop-type.meal {
+            background: #ffe3e3;
+            color: #c92a2a;
+        }
+        
+        .stop-type.bookstore {
+            background: #d3f9d8;
+            color: #2b8a3e;
+        }
+        
+        .stop-type.historical {
+            background: #e7f5ff;
+            color: #1971c2;
+        }
+        
+        .stop-type.transit {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        
+        .legend {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .legend h3 {
+            font-size: 15px;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        
+        .legend-color {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            margin-right: 10px;
+            border: 2px solid white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            flex-shrink: 0;
+        }
+        
+        .website-link {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 8px 0;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .website-link:active {
+            opacity: 0.7;
+        }
+        
+        .check-button {
+            display: inline-flex;
+            align-items: center;
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-top: 8px;
+            cursor: pointer;
+            min-height: 44px;
+        }
+        
+        .check-button:active {
+            opacity: 0.8;
+        }
+        
+        /* Leaflet popup styling for mobile */
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+        }
+        
+        .leaflet-popup-content {
+            margin: 15px;
+            font-size: 14px;
+        }
+        
+        /* Hide default leaflet zoom controls on mobile */
+        @media (max-width: 768px) {
+            .leaflet-control-zoom {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗺️ Lisbon Walking Tour</h1>
+            <p>Max 20 min walks | ~7km + tram rides</p>
+            <div id="installPrompt" class="install-prompt" style="display: none;">
+                <span>📱 Install app for offline use</span>
+                <button id="installButton">Install</button>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div id="map"></div>
+            
+            <button class="location-button" id="locationButton" aria-label="Show my location" title="Find my location">
+                📍
+            </button>
+            
+            <button class="toggle-button" id="toggleButton" aria-label="Toggle tour list">
+                📋
+            </button>
+            
+            <div class="sidebar" id="sidebar">
+                <div class="sidebar-handle" id="sidebarHandle"></div>
+                <div class="sidebar-preview">Tap to view full tour schedule</div>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                
+                <div class="legend">
+                    <h3>Map Legend</h3>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff6b6b;"></div>
+                        <span>Meal Stops</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #51cf66;"></div>
+                        <span>Bookstores</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #667eea;"></div>
+                        <span>Historical Sites</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f59e0b;"></div>
+                        <span>Tram/Transit</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffd43b;"></div>
+                        <span>Hotel Start/End</span>
+                    </div>
+                </div>
+                
+                <div id="tour-schedule"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Service Worker Registration for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('data:text/javascript;base64,c2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJywgKGV2ZW50KSA9PiB7CiAgc2VsZi5za2lwV2FpdGluZygpOwp9KTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcignYWN0aXZhdGUnLCAoZXZlbnQpID0+IHsKICBldmVudC53YWl0VW50aWwoY2xpZW50cy5jbGFpbSgpKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2ZldGNoJywgKGV2ZW50KSA9PiB7CiAgZXZlbnQucmVzcG9uZFdpdGgoZmV0Y2goZXZlbnQucmVxdWVzdCkpOwp9KTs=')
+                    .catch(() => {}); // Silently fail if service worker can't be registered
+            });
+        }
+
+        // PWA Install Prompt
+        let deferredPrompt;
+        const installPrompt = document.getElementById('installPrompt');
+        const installButton = document.getElementById('installButton');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installPrompt.style.display = 'flex';
+        });
+
+        installButton.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            installPrompt.style.display = 'none';
+        });
+
+        // Hide install prompt if already installed
+        window.addEventListener('appinstalled', () => {
+            installPrompt.style.display = 'none';
+            deferredPrompt = null;
+        });
+
+        // Initialize map centered on Lisbon
+        const map = L.map('map', {
+            zoomControl: false,
+            touchZoom: true,
+            scrollWheelZoom: false
+        }).setView([38.7139, -9.1394], 13);
+        
+        // Add custom zoom control in top-right
+        L.control.zoom({
+            position: 'topright'
+        }).addTo(map);
+        
+        // Add tile layer
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        // User location marker
+        let userLocationMarker = null;
+
+        // Geolocation functionality
+        const locationButton = document.getElementById('locationButton');
+        locationButton.addEventListener('click', () => {
+            if ('geolocation' in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const userLat = position.coords.latitude;
+                        const userLng = position.coords.longitude;
+                        
+                        // Remove old marker if exists
+                        if (userLocationMarker) {
+                            map.removeLayer(userLocationMarker);
+                        }
+                        
+                        // Add user location marker
+                        userLocationMarker = L.circleMarker([userLat, userLng], {
+                            radius: 8,
+                            fillColor: '#4285F4',
+                            color: 'white',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 1
+                        }).addTo(map);
+                        
+                        userLocationMarker.bindPopup('📍 You are here').openPopup();
+                        map.setView([userLat, userLng], 16);
+                    },
+                    (error) => {
+                        alert('Could not get your location. Please enable location services.');
+                    }
+                );
+            } else {
+                alert('Geolocation is not supported by your device.');
+            }
+        });
+        
+        // Mobile sidebar toggle functionality
+        const sidebar = document.getElementById('sidebar');
+        const toggleButton = document.getElementById('toggleButton');
+        const sidebarHandle = document.getElementById('sidebarHandle');
+        let isExpanded = false;
+        
+        function toggleSidebar() {
+            isExpanded = !isExpanded;
+            if (isExpanded) {
+                sidebar.classList.add('expanded');
+                toggleButton.textContent = '✕';
+            } else {
+                sidebar.classList.remove('expanded');
+                toggleButton.textContent = '📋';
+            }
+        }
+        
+        toggleButton.addEventListener('click', toggleSidebar);
+        sidebarHandle.addEventListener('click', toggleSidebar);
+        
+        // Swipe gesture for sidebar
+        let startY = 0;
+        let currentY = 0;
+        
+        sidebarHandle.addEventListener('touchstart', (e) => {
+            startY = e.touches[0].clientY;
+        }, { passive: true });
+        
+        sidebarHandle.addEventListener('touchmove', (e) => {
+            currentY = e.touches[0].clientY;
+        }, { passive: true });
+        
+        sidebarHandle.addEventListener('touchend', () => {
+            const deltaY = startY - currentY;
+            if (Math.abs(deltaY) > 50) {
+                if (deltaY > 0 && !isExpanded) {
+                    toggleSidebar();
+                } else if (deltaY < 0 && isExpanded) {
+                    toggleSidebar();
+                }
+            }
+        });
+
+        // Local Storage for progress tracking
+        function getCompletedStops() {
+            const completed = localStorage.getItem('lisbon-tour-completed');
+            return completed ? JSON.parse(completed) : [];
+        }
+
+        function saveCompletedStop(index) {
+            const completed = getCompletedStops();
+            if (!completed.includes(index)) {
+                completed.push(index);
+                localStorage.setItem('lisbon-tour-completed', JSON.stringify(completed));
+                updateProgress();
+            }
+        }
+
+        function updateProgress() {
+            const completed = getCompletedStops();
+            const total = tourStops.length - 2; // Excluding start and end
+            const percentage = (completed.length / total) * 100;
+            document.getElementById('progressFill').style.width = percentage + '%';
+        }
+        
+        
+        // Tour stops data - OPTIMIZED FOR SHORT WALKS (Max 20 min between stops)
+        const tourStops = [
+            {
+                time: "8:00 AM",
+                name: "Art Hotel",
+                neighborhood: "Baixa",
+                coords: [38.7113, -9.1369],
+                type: "start",
+                description: "Start your day at the Art Hotel in the heart of Baixa",
+                link: "https://www.arthotellisboa.com/"
+            },
+            {
+                time: "8:05 AM",
+                name: "Breakfast at Confeitaria Nacional",
+                neighborhood: "Baixa",
+                coords: [38.7135, -9.1377],
+                type: "meal",
+                description: "Historic café since 1829 (3 min walk). Try their famous pastéis de nata and bica",
+                link: "https://www.confeitarianacional.com/"
+            },
+            {
+                time: "9:00 AM",
+                name: "Praça do Comércio",
+                neighborhood: "Baixa",
+                coords: [38.7077, -9.1365],
+                type: "historical",
+                description: "Magnificent waterfront square (8 min walk). Gateway to Lisbon with stunning Arco da Rua Augusta",
+                link: "https://www.visitlisboa.com/en/places/praca-do-comercio"
+            },
+            {
+                time: "9:45 AM",
+                name: "Elevador de Santa Justa",
+                neighborhood: "Baixa/Chiado",
+                coords: [38.7121, -9.1393],
+                type: "historical",
+                description: "Neo-Gothic iron elevator from 1902 (10 min walk). Spectacular city views from the top",
+                link: "https://www.visitlisboa.com/en/places/elevador-de-santa-justa"
+            },
+            {
+                time: "10:30 AM",
+                name: "Livraria Bertrand",
+                neighborhood: "Chiado",
+                coords: [38.7108, -9.1424],
+                type: "bookstore",
+                description: "World's oldest operating bookstore - 1732 (5 min walk). Browse the historic aisles",
+                link: "https://www.bertrand.pt/loja/livraria-bertrand-chiado/"
+            },
+            {
+                time: "11:15 AM",
+                name: "Sé de Lisboa Cathedral",
+                neighborhood: "Alfama",
+                coords: [38.7105, -9.1328],
+                type: "historical",
+                description: "Romanesque cathedral from 1147 (12 min walk). Lisbon's oldest church with stunning architecture",
+                link: "https://www.visitlisboa.com/en/places/lisbon-cathedral"
+            },
+            {
+                time: "12:00 PM",
+                name: "Castle of São Jorge",
+                neighborhood: "Alfama",
+                coords: [38.7139, -9.1334],
+                type: "historical",
+                description: "Moorish castle with panoramic views (8 min uphill walk). Explore fortifications & archaeology",
+                link: "https://castelodesaojorge.pt/en/"
+            },
+            {
+                time: "1:30 PM",
+                name: "Lunch at Cruzes Credo",
+                neighborhood: "Alfama",
+                coords: [38.7129, -9.1304],
+                type: "meal",
+                description: "Authentic Portuguese cuisine (10 min walk downhill). Try the famous bacalhau à brás",
+                link: "https://www.cruzescredo.pt/"
+            },
+            {
+                time: "3:00 PM",
+                name: "🚊 Tram 28E to Baixa, then Tram 15E to Belém",
+                neighborhood: "Transit",
+                coords: [38.7120, -9.1300],
+                type: "transit",
+                description: "Scenic tram ride west (~25 min). Rest your feet while enjoying iconic yellow trams",
+                link: "https://www.carris.pt/en/tram/"
+            },
+            {
+                time: "3:30 PM",
+                name: "Jerónimos Monastery",
+                neighborhood: "Belém",
+                coords: [38.6979, -9.2061],
+                type: "historical",
+                description: "UNESCO World Heritage Site (2 min walk from tram). Masterpiece of Manueline architecture",
+                link: "https://www.mosteirojeronimos.gov.pt/en/"
+            },
+            {
+                time: "4:30 PM",
+                name: "Snack at Pastéis de Belém",
+                neighborhood: "Belém",
+                coords: [38.6977, -9.2033],
+                type: "meal",
+                description: "Original home of pastel de nata since 1837 (3 min walk). The secret recipe is unmissable!",
+                link: "https://pasteisdebelem.pt/en/"
+            },
+            {
+                time: "5:00 PM",
+                name: "Belém Tower",
+                neighborhood: "Belém",
+                coords: [38.6916, -9.2160],
+                type: "historical",
+                description: "Iconic 16th-century fortress (12 min walk along waterfront). Symbol of Age of Discovery",
+                link: "https://www.torrebelem.gov.pt/en/"
+            },
+            {
+                time: "5:45 PM",
+                name: "MAAT Museum",
+                neighborhood: "Belém",
+                coords: [38.6956, -9.1964],
+                type: "historical",
+                description: "Museum of Art, Architecture & Technology (15 min walk back). Striking contemporary design",
+                link: "https://www.maat.pt/en"
+            },
+            {
+                time: "6:30 PM",
+                name: "Ler Devagar Bookstore",
+                neighborhood: "Alcântara",
+                coords: [38.7062, -9.1758],
+                type: "bookstore",
+                description: "Stunning bookstore in old factory (18 min walk). Flying bicycles hanging from ceiling!",
+                link: "https://www.lerdevagar.com/"
+            },
+            {
+                time: "7:15 PM",
+                name: "🚊 Tram 15E back to Baixa",
+                neighborhood: "Transit",
+                coords: [38.7060, -9.1755],
+                type: "transit",
+                description: "Quick tram ride back to city center (~15 min)",
+                link: "https://www.carris.pt/en/tram/"
+            },
+            {
+                time: "7:30 PM",
+                name: "Return to Art Hotel",
+                neighborhood: "Baixa",
+                coords: [38.7113, -9.1369],
+                type: "end",
+                description: "End your tour back at the hotel (8 min walk from tram stop). Time for dinner nearby!",
+                link: "https://www.arthotellisboa.com/"
+            }
+        ];
+        
+        // Neighborhood labels
+        const neighborhoods = [
+            {name: "BAIXA", coords: [38.7115, -9.1385], color: "#8b5cf6"},
+            {name: "ALFAMA", coords: [38.7135, -9.1310], color: "#ec4899"},
+            {name: "CHIADO", coords: [38.7105, -9.1430], color: "#3b82f6"},
+            {name: "BAIRRO ALTO", coords: [38.7140, -9.1465], color: "#f59e0b"},
+            {name: "BELÉM", coords: [38.6970, -9.2080], color: "#10b981"},
+            {name: "ALCÂNTARA", coords: [38.7050, -9.1750], color: "#6366f1"}
+        ];
+        
+        // Add neighborhood labels
+        neighborhoods.forEach(n => {
+            L.marker(n.coords, {
+                icon: L.divIcon({
+                    className: 'neighborhood-label',
+                    html: `<div style="background: ${n.color}; color: white; padding: 5px 10px; border-radius: 4px; font-weight: bold; font-size: 11px; white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${n.name}</div>`,
+                    iconSize: [100, 30]
+                })
+            }).addTo(map);
+        });
+        
+        // Create markers and polyline
+        const routeCoords = [];
+        const markers = [];
+        
+        tourStops.forEach((stop, index) => {
+            routeCoords.push(stop.coords);
+            
+            let color, icon;
+            if (stop.type === 'meal') {
+                color = '#ff6b6b';
+                icon = '🍽️';
+            } else if (stop.type === 'bookstore') {
+                color = '#51cf66';
+                icon = '📚';
+            } else if (stop.type === 'transit') {
+                color = '#f59e0b';
+                icon = '🚊';
+            } else if (stop.type === 'start' || stop.type === 'end') {
+                color = '#ffd43b';
+                icon = '🏨';
+            } else {
+                color = '#667eea';
+                icon = '🏛️';
+            }
+            
+            const marker = L.circleMarker(stop.coords, {
+                radius: 10,
+                fillColor: color,
+                color: 'white',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.9
+            }).addTo(map);
+            
+            marker.bindPopup(`
+                <div style="font-family: Arial; max-width: 200px;">
+                    <div style="font-weight: bold; color: ${color}; margin-bottom: 5px;">${icon} ${stop.time}</div>
+                    <div style="font-weight: bold; margin-bottom: 5px;">${stop.name}</div>
+                    <div style="font-size: 12px; color: #666; margin-bottom: 5px;">${stop.neighborhood}</div>
+                    <div style="font-size: 12px; line-height: 1.4; margin-bottom: 8px;">${stop.description}</div>
+                    ${stop.link ? `<a href="${stop.link}" target="_blank" style="font-size: 12px; color: #667eea; text-decoration: none; font-weight: 500;">Visit Website →</a>` : ''}
+                </div>
+            `);
+            
+            markers.push(marker);
+            
+            // Add number label
+            L.marker(stop.coords, {
+                icon: L.divIcon({
+                    className: 'number-label',
+                    html: `<div style="background: white; border: 2px solid ${color}; color: ${color}; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${index + 1}</div>`,
+                    iconSize: [24, 24]
+                })
+            }).addTo(map);
+        });
+        
+        // Draw route line
+        L.polyline(routeCoords, {
+            color: '#667eea',
+            weight: 3,
+            opacity: 0.7,
+            dashArray: '10, 10'
+        }).addTo(map);
+        
+        // Create sidebar schedule
+        const scheduleDiv = document.getElementById('tour-schedule');
+        const completedStops = getCompletedStops();
+        
+        tourStops.forEach((stop, index) => {
+            const stopDiv = document.createElement('div');
+            stopDiv.className = `tour-stop ${stop.type}`;
+            stopDiv.id = `stop-${index}`;
+            
+            if (completedStops.includes(index)) {
+                stopDiv.classList.add('completed');
+            }
+            
+            let typeLabel = '';
+            if (stop.type === 'meal') typeLabel = '<span class="stop-type meal">🍽️ Meal</span>';
+            else if (stop.type === 'bookstore') typeLabel = '<span class="stop-type bookstore">📚 Bookstore</span>';
+            else if (stop.type === 'transit') typeLabel = '<span class="stop-type transit">🚊 Transit</span>';
+            else if (stop.type === 'historical') typeLabel = '<span class="stop-type historical">🏛️ Historical</span>';
+            
+            stopDiv.innerHTML = `
+                <div class="stop-time">${stop.time}</div>
+                <div class="stop-title">${index + 1}. ${stop.name}</div>
+                <div class="stop-description">${stop.description}</div>
+                ${typeLabel}
+                ${stop.link ? `<a href="${stop.link}" target="_blank" class="website-link" onclick="event.stopPropagation();">🔗 Visit Website</a>` : ''}
+                ${stop.type !== 'start' && stop.type !== 'end' ? `<button class="check-button" onclick="event.stopPropagation(); markComplete(${index});">✓ Mark Complete</button>` : ''}
+            `;
+            
+            stopDiv.addEventListener('click', () => {
+                map.setView(stop.coords, 16);
+                markers[index].openPopup();
+                // Close sidebar on mobile after selection
+                if (window.innerWidth <= 768 && isExpanded) {
+                    toggleSidebar();
+                }
+            });
+            
+            scheduleDiv.appendChild(stopDiv);
+        });
+
+        // Mark stop as complete
+        window.markComplete = function(index) {
+            saveCompletedStop(index);
+            const stopDiv = document.getElementById(`stop-${index}`);
+            stopDiv.classList.add('completed');
+            
+            // Haptic feedback on iPhone
+            if (navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+        };
+
+        // Initialize progress bar
+        updateProgress();
+    </script>
+</body>
+</html>
